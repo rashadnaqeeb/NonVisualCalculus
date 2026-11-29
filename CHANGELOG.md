@@ -4,6 +4,8 @@ Release notes for Non-Visual Calculus. Ongoing work is recorded under the Unrele
 
 ## Unreleased
 
+## V1.3.0
+
 New Features and improvements:
 
 - Every map is divided into named zones, announced as you move between them. The announcement can be turned off in the mod menu.
