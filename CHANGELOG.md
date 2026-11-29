@@ -6,18 +6,13 @@ Release notes for Non-Visual Calculus. Ongoing work is recorded under the Unrele
 
 New Features and improvements:
 
-- Every map is divided into named zones (the plaza, the fountain circle, the kitchen); the zone is spoken on arrival, as you move between zones, and after the area in the location readout. The announcement has a toggle in the mod menu.
-- Shift+E describes the zone the cursor is in: a short authored picture of the painted surroundings. E describes the scanned thing.
-- A new scanner category, details, lists painted things with no game object behind them (a mosaic, a mural, a chalkboard); they cycle with the items keys, can be walked to, and E reads their description.
-- Every zone of every map has a name and a description, and E describes many scanned doors, npc, containers and props; descriptions change with the story and update as things change.
-- Zone and object descriptions are spoken in the game's language: all twelve languages are translated, with the game's own names for places and people.
-- The mod runs on the Mac version of the game on Apple Silicon Macs; see the macOS install guide.
-- The end credits are read as they scroll, and Escape closes them to the main menu.
-- The mod now installs through Loadstone, an accessible mod manager for Windows and Mac shared by several access mods. It installs, updates and uninstalls the mod, launches the game, and takes over an existing install. The old installer is retired.
-
-Bug fixes:
-
-- Uninstalling through Loadstone and removing saved settings now removes your bookmarks too, and an install taken over from an older version no longer leaves the loader's .doorstop_version file in the game folder. On a Mac, uninstalling reminds you to clear the mod's launch option in Steam so the game starts from Steam again.
+- Every map is divided into named zones, announced as you move between them. The announcement can be turned off in the mod menu.
+- Shift+E describes the zone the cursor is in, and E describes the scanned thing.
+- A new scanner category, details, lists painted things such as murals and mosaics.
+- Descriptions cover every zone and many doors, people, containers and props, in all twelve game languages. They are written and translated by an AI language model (an LLM) from screenshots of the game.
+- The mod runs on the Mac version of the game on Apple Silicon; see the macOS install guide.
+- The end credits are read, and Escape closes them.
+- The mod installs through the Loadstone mod manager on Windows and Mac, which replaces the old installer and takes over existing installs.
 
 ## V1.2.2
 
