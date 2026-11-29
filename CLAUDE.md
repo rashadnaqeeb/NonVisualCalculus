@@ -251,7 +251,13 @@ steps, frozen into each release, so a change ships with the next release) and `d
 (detection, user-data paths, read live from `main`, so a fix reaches every player on push).
 `package-release.sh` (Mac) writes `releases/loadstone-release.json` with the CLI from a Loadstone
 checkout beside this repo (`../loadstone`, or `LOADSTONE_DIR`); it freezes the manifest per
-release and hashes both zips. Check package files with `../loadstone/target/release/loadstone validate
+release, hashes both zips, and takes the release notes from the version's `CHANGELOG.md` section
+(and from `CHANGELOG.<language>.md`, if translated changelogs are added, as that language's notes).
+Every release must carry it: Loadstone reads `releases/latest/download/loadstone-release.json`, so
+a release without one cannot be installed by anyone. `verify-release.sh <version>` checks the
+staged set before publishing and `verify-release.sh --published <version>` the published release,
+each ending with a real install into a scratch folder. Run these with `sh`; `RELEASES_DIR` points
+both at a folder other than `releases/`. Check package files with `../loadstone/target/release/loadstone validate
 loadstone-packages`; test an install into a scratch folder with `loadstone install
 non-visual-calculus --scope loadstone-packages --game-dir <dir> --state-dir <dir>
 --local-release <loadstone-release.json>` (a folder holding an empty `disco.app` passes

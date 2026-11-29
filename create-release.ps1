@@ -2,7 +2,8 @@
 # loadstone-release.json from releases\ with notes taken from the tag's CHANGELOG.md section. Run
 # build_release.ps1 first, then on a Mac build_release.sh (the macOS zip compiles against interop
 # generated from the Mac game) and package-release.sh, which hashes both zips into
-# loadstone-release.json.
+# loadstone-release.json. Refuses to publish unless that manifest is this version's and its hashes
+# match the zips.
 
 param(
     [Parameter(Mandatory = $true, Position = 0)]
@@ -83,6 +84,39 @@ function Get-ChangelogSection {
     return $section
 }
 
+function Assert-LoadstoneRelease {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$ManifestPath,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Version,
+
+        [Parameter(Mandatory = $true)]
+        [string[]]$Artifacts
+    )
+
+    $release = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $rerun = "re-run package-release.sh on a Mac"
+    if ($release.version -ne $Version) {
+        Fail "$ManifestPath is for version '$($release.version)', not '$Version'; $rerun."
+    }
+
+    $listed = @($release.artifacts | ForEach-Object { $_.file })
+    $expected = @($Artifacts | ForEach-Object { Split-Path -Leaf $_ })
+    if (($listed -join "|") -ne ($expected -join "|")) {
+        Fail "$ManifestPath lists artifacts '$($listed -join ", ")', expected '$($expected -join ", ")'; $rerun."
+    }
+
+    foreach ($artifact in $release.artifacts) {
+        $file = Join-Path (Split-Path -Parent $ManifestPath) $artifact.file
+        $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($hash -ne $artifact.sha256) {
+            Fail "$($artifact.file) does not match the sha256 in $ManifestPath; $rerun."
+        }
+    }
+}
+
 # Installers from before Loadstone find the mod zip by the asset name pattern
 # NonVisualCalculus-v<maj>.<min>.<patch>.zip and parse that version with semver, and the mod's update
 # check parses the tag, so only a strict three-part tag produces a release they can consume.
@@ -116,6 +150,11 @@ try {
     if (-not (Test-Path -LiteralPath $loadstoneReleasePath -PathType Leaf)) {
         Fail "Release manifest not found: $loadstoneReleasePath (write it with package-release.sh on a Mac)"
     }
+
+    # The manifest must be this version's and hash these very zips, or Loadstone refuses the
+    # download; a zip rebuilt after package-release.sh ran fails here.
+    Assert-LoadstoneRelease -ManifestPath $loadstoneReleasePath -Version $VersionTag.Substring(1) `
+        -Artifacts @($zipPath, $macZipPath)
 
     $null = & git ls-remote --exit-code --tags origin "refs/tags/$VersionTag"
     if ($LASTEXITCODE -ne 0) {
