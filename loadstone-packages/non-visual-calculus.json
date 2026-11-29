@@ -55,10 +55,8 @@
       "step": "delete-files",
       "paths": [
         "${gameDir}/BepInEx/plugins/NonVisualCalculus/**/*",
-        "${gameDir}/BepInEx/plugins/WhirlingInWords/**/*",
         "${gameDir}/BepInEx/config/NonVisualCalculus/install.json",
         "${gameDir}/BepInEx/config/NonVisualCalculus/backups/**/*",
-        "${gameDir}/BepInEx/config/WhirlingInWords/install.json",
         "${gameDir}/BepInEx/core/**/*",
         "${gameDir}/BepInEx/licenses/**/*",
         "${gameDir}/dotnet/**/*",

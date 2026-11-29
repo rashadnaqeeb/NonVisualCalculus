@@ -52,7 +52,6 @@ namespace NonVisualCalculus
             // Settings persist through our BepInEx config file and are owned here (permanent) so they
             // survive a module hot-reload; the module reads them through IModHost.Settings. Built before
             // speech, which reads the macOS backend preference.
-            LegacyMigration.Run(BepInEx.Paths.ConfigPath, Config, Log);
             var settings = new ModSettings(new BepInExSettingsStore(Config), isMac);
 
             ISpeechBackend backend;
