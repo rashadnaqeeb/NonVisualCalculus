@@ -15,6 +15,10 @@ New Features and improvements:
 - The end credits are read as they scroll, and Escape closes them to the main menu.
 - The mod now installs through Loadstone, an accessible mod manager for Windows and Mac shared by several access mods. It installs, updates and uninstalls the mod, launches the game, and takes over an existing install. The old installer is retired.
 
+Bug fixes:
+
+- Uninstalling through Loadstone and removing saved settings now removes your bookmarks too, and an install taken over from an older version no longer leaves the loader's .doorstop_version file in the game folder. On a Mac, uninstalling reminds you to clear the mod's launch option in Steam so the game starts from Steam again.
+
 ## V1.2.2
 
 New Features and improvements:

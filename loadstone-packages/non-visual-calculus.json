@@ -218,7 +218,30 @@
         "${gameDir}/BepInEx/config/BepInEx.cfg",
         "${gameDir}/BepInEx/patchers"
       ]
+    },
+    {
+      "step": "notice",
+      "when": { "platform": "macos", "steamLaunchOptions": "NonVisualCalculus.app" },
+      "message": {
+        "en": "Steam's launch options for Disco Elysium still start the mod's launcher, which is now removed. To start the game from Steam again, right-click Disco Elysium in Steam, open Properties, General, and clear Launch Options.",
+        "ar": "لا تزال خيارات التشغيل لـ Disco Elysium في Steam تشغّل مشغّل المود، وقد أُزيل الآن. لتشغيل اللعبة من Steam مجددًا، انقر بزر الفأرة الأيمن على Disco Elysium في Steam، وافتح Properties ثم General، وامسح محتوى Launch Options.",
+        "de": "Die Startoptionen von Disco Elysium in Steam starten noch den Starter des Mods, der jetzt entfernt ist. Damit das Spiel wieder aus Steam startet, klicke in Steam mit der rechten Maustaste auf Disco Elysium, öffne Eigenschaften, Allgemein, und leere die Startoptionen.",
+        "es": "Las opciones de lanzamiento de Disco Elysium en Steam todavía inician el lanzador del mod, que ya se ha eliminado. Para volver a iniciar el juego desde Steam, haz clic derecho en Disco Elysium en Steam, abre Propiedades, General, y borra las Opciones de lanzamiento.",
+        "fr": "Les options de lancement de Disco Elysium dans Steam démarrent toujours le lanceur du mod, qui vient d'être supprimé. Pour lancer de nouveau le jeu depuis Steam, faites un clic droit sur Disco Elysium dans Steam, ouvrez Propriétés, Général, et videz les Options de lancement.",
+        "ja": "SteamのDisco Elysiumの起動オプションが、削除されたMODの起動ファイルをまだ指定しています。Steamから再びゲームを起動できるようにするには、SteamでDisco Elysiumを右クリックし、プロパティ、一般を開いて、起動オプションを空にしてください。",
+        "ko": "Steam의 Disco Elysium 시작 옵션이 아직 삭제된 모드 실행 파일을 실행하도록 되어 있습니다. Steam에서 다시 게임을 실행하려면 Steam에서 Disco Elysium을 마우스 오른쪽 버튼으로 클릭하고 속성, 일반을 연 다음 시작 옵션을 비우십시오.",
+        "pl": "Opcje uruchamiania Disco Elysium w Steamie nadal uruchamiają program startowy moda, który został właśnie usunięty. Aby znów uruchamiać grę ze Steama, kliknij prawym przyciskiem myszy Disco Elysium w Steamie, otwórz Właściwości, Ogólne i wyczyść pole Opcje uruchamiania.",
+        "pt-BR": "As opções de inicialização do Disco Elysium no Steam ainda iniciam o inicializador do mod, que foi removido. Para voltar a iniciar o jogo pelo Steam, clique com o botão direito em Disco Elysium no Steam, abra Propriedades, Geral, e apague as Opções de inicialização.",
+        "ru": "Параметры запуска Disco Elysium в Steam всё ещё запускают загрузчик мода, который теперь удалён. Чтобы игра снова запускалась из Steam, щёлкните правой кнопкой мыши по Disco Elysium в Steam, откройте «Свойства», «Общие» и очистите поле «Параметры запуска».",
+        "tr": "Steam'deki Disco Elysium başlatma seçenekleri hâlâ modun artık kaldırılmış olan başlatıcısını çalıştırıyor. Oyunu yeniden Steam'den başlatabilmek için Steam'de Disco Elysium'a sağ tıkla, Özellikler'i ve Genel'i aç, Başlatma Seçenekleri alanını temizle.",
+        "zh-Hans": "Steam 中 Disco Elysium 的启动选项仍会启动模组的启动器，而它现已被移除。若要重新从 Steam 启动游戏，请在 Steam 中右键点击 Disco Elysium，打开属性、通用，然后清空启动选项。",
+        "zh-Hant": "Steam 中 Disco Elysium 的啟動選項仍會啟動模組的啟動器，而它現已被移除。若要重新從 Steam 啟動遊戲，請在 Steam 中於 Disco Elysium 上按右鍵，開啟內容、一般，然後清空啟動選項。"
+      }
     }
   ],
-  "userData": ["${gameDir}/BepInEx/config/com.rashad.nonvisualcalculus.cfg"]
+  "cleanupLegacy": ["${gameDir}/.doorstop_version"],
+  "userData": [
+    "${gameDir}/BepInEx/config/com.rashad.nonvisualcalculus.cfg",
+    "${gameDir}/BepInEx/config/NonVisualCalculus.bookmarks.txt"
+  ]
 }
