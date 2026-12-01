@@ -31,18 +31,32 @@ namespace NonVisualCalculus.Speech.Mac
     /// with it and a fresh synthesizer takes the next message at once; a retired set is reaped, its
     /// block reused, only once no more callbacks can come - AVSpeech's nil end marker has arrived,
     /// or the render has been quiet for the stall timeout - so nothing the callback thread may
-    /// still touch is freed under it. A render whose AUDIO is complete (a zero-frame buffer also
-    /// marks that) but whose nil marker has not yet arrived is scheduled at once and its
-    /// synthesizer retired the same way, never reused: a trailing callback into a reused block
-    /// would land on the NEXT render's handle and end it with someone else's marker. Stopping the
-    /// player node discards its scheduled buffers, which is the interrupt. Everything except the
-    /// block callback happens on the main thread. Only constructed on macOS.
+    /// still touch is freed under it. A render whose AUDIO is complete but whose nil marker has
+    /// not yet arrived is scheduled at once and its synthesizer retired the same way, never
+    /// reused: a trailing callback into a reused block would land on the NEXT render's handle and
+    /// end it with someone else's marker. Stopping the player node discards its scheduled
+    /// buffers, which is the interrupt. Everything except the block callback and the delegate
+    /// happens on the main thread. Only constructed on macOS.
+    ///
+    /// The audio is complete when the synthesizer's delegate hears didFinishSpeechUtterance, not
+    /// at the first zero-frame buffer. AVSpeech splits a text longer than about 200 characters at
+    /// sentence ends and delivers a zero-frame buffer after each piece (measured December 2026,
+    /// macOS 27: a 365-character line gave 19.5 s of audio with a zero-frame buffer at 12.3 s),
+    /// so ending there would drop everything after the first piece. The nil marker does not come
+    /// for such a render; didFinish comes right after the last zero-frame buffer. Until the
+    /// delegate has been heard once, a zero-frame buffer followed by
+    /// <see cref="ZeroQuietSeconds"/> without progress also ends a render, in case it is never
+    /// called; once it has, only the stall timeout does, and a render that reached a zero-frame
+    /// buffer is then finished with what it has rather than abandoned. The quiet must be long:
+    /// the next piece of a long text can take more than a second to start on a slow voice or a
+    /// busy Mac, and ending there cuts the line.
     /// </summary>
     public sealed class MacSpeechStream
     {
         private const double InitialRate = 22050; // the player's format until the first render says otherwise
         private const float GapSeconds = 0.05f; // silence between utterances, as a screen reader would pause
         private const double StallTimeoutSeconds = 5; // a render that delivers nothing for this long is abandoned
+        private const double ZeroQuietSeconds = 3; // after a zero-frame buffer, this long without progress ends a render while the delegate is unproven
 
         // Resolved when the type is first touched, which MacSystemVoice.Start guarantees happens
         // after ObjC.LoadSpeechFrameworks.
@@ -80,6 +94,7 @@ namespace NonVisualCalculus.Speech.Mac
         private readonly List<Retired> _retired = new List<Retired>();
         private readonly Stack<IntPtr> _freeBlocks = new Stack<IntPtr>();
         private bool _broken; // a renderer could not be created; see Enqueue
+        private bool _warnedNoFinish;
 
         private readonly Queue<Pending> _pending = new Queue<Pending>();
         private IntPtr _voice; // owned (+1): the AVSpeechSynthesisVoice for _resolvedVoice, or Zero for AVSpeech's default
@@ -180,6 +195,18 @@ namespace NonVisualCalculus.Speech.Mac
             Render render = _inFlight;
             if (render != null)
             {
+                double quiet = s_finishHeard ? StallTimeoutSeconds : ZeroQuietSeconds;
+                if (!render.Done && render.SawZeroFrames && render.SecondsSinceProgress > quiet)
+                {
+                    if (!_warnedNoFinish)
+                    {
+                        _warnedNoFinish = true;
+                        Log.Info("speech: AVSpeech did not report a render finished; ending it by its silence");
+                    }
+
+                    render.Close();
+                }
+
                 if (render.Done)
                 {
                     Finish(render);
@@ -247,6 +274,7 @@ namespace NonVisualCalculus.Speech.Mac
             try
             {
                 _synth = ObjC.Alloc("AVSpeechSynthesizer", "init");
+                ObjC.Send(_synth, SelSetDelegate, FinishDelegate); // a weak reference; FinishDelegate lives for the process
                 _block = _freeBlocks.Count > 0 ? _freeBlocks.Pop() : MakeBlock();
                 return true;
             }
@@ -276,6 +304,12 @@ namespace NonVisualCalculus.Speech.Mac
             }
 
             Render render = new Render();
+            render.Utterance = utterance;
+            lock (BySynth)
+            {
+                BySynth[_synth] = render;
+            }
+
             Marshal.WriteIntPtr(_block, BlockHandleOffset, GCHandle.ToIntPtr(render.Handle));
             _inFlight = render;
             ObjC.Send(_synth, SelWrite, utterance, _block);
@@ -338,7 +372,7 @@ namespace NonVisualCalculus.Speech.Mac
         }
 
         /// <summary>Schedule the finished render's speech, and free its block for reuse only if
-        /// its nil end marker has arrived; a render finished by a zero-frame buffer alone retires
+        /// its nil end marker has arrived; a render finished without that marker retires
         /// its synthesizer and block instead, still wearing its handle, so the trailing marker
         /// lands on it and not on the next render.</summary>
         private void Finish(Render render)
@@ -413,6 +447,11 @@ namespace NonVisualCalculus.Speech.Mac
                 )
                 {
                     continue;
+                }
+
+                lock (BySynth)
+                {
+                    BySynth.Remove(retired.Synth);
                 }
 
                 Marshal.WriteIntPtr(retired.Block, BlockHandleOffset, IntPtr.Zero);
@@ -526,6 +565,89 @@ namespace NonVisualCalculus.Speech.Mac
             ObjC.Send(_player, SelPlay); // idempotent while playing; needed after a stop or an engine restart
         }
 
+        // ---- the delegate ----
+
+        // One instance of a class made here, AVSpeechSynthesizerDelegate's two end callbacks pointing at
+        // OnFinish, set as every synthesizer's delegate. BySynth finds the render a synthesizer is serving.
+        private const string ObjCLib = "/usr/lib/libobjc.A.dylib";
+
+        [DllImport(ObjCLib)]
+        private static extern IntPtr objc_allocateClassPair(IntPtr superclass, string name, IntPtr extraBytes);
+
+        [DllImport(ObjCLib)]
+        private static extern void objc_registerClassPair(IntPtr cls);
+
+        [DllImport(ObjCLib)]
+        private static extern bool class_addMethod(IntPtr cls, IntPtr name, IntPtr imp, string types);
+
+        [DllImport(ObjCLib)]
+        private static extern IntPtr objc_getProtocol(string name);
+
+        [DllImport(ObjCLib)]
+        private static extern bool class_addProtocol(IntPtr cls, IntPtr protocol);
+
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        private delegate void FinishCallback(IntPtr self, IntPtr cmd, IntPtr synth, IntPtr utterance);
+
+        private static readonly IntPtr SelSetDelegate = ObjC.Sel("setDelegate:");
+        private static readonly Dictionary<IntPtr, Render> BySynth = new Dictionary<IntPtr, Render>();
+        private static volatile bool s_finishHeard; // the delegate has ended a render, so it works on this Mac
+        private static readonly FinishCallback OnFinishDelegate = OnFinish; // kept alive: the class points at it
+        private static readonly IntPtr FinishDelegate = MakeFinishDelegate();
+
+        private static IntPtr MakeFinishDelegate()
+        {
+            const string Name = "NonVisualCalculusSpeechWriteDelegate";
+            IntPtr cls = ObjC.Class(Name);
+            if (cls == IntPtr.Zero)
+            {
+                cls = objc_allocateClassPair(ObjC.Class("NSObject"), Name, IntPtr.Zero);
+                if (cls == IntPtr.Zero)
+                {
+                    throw new InvalidOperationException("cannot create the speech delegate class");
+                }
+
+                IntPtr imp = Marshal.GetFunctionPointerForDelegate(OnFinishDelegate);
+                class_addMethod(cls, ObjC.Sel("speechSynthesizer:didFinishSpeechUtterance:"), imp, "v@:@@");
+                class_addMethod(cls, ObjC.Sel("speechSynthesizer:didCancelSpeechUtterance:"), imp, "v@:@@");
+                IntPtr protocol = objc_getProtocol("AVSpeechSynthesizerDelegate");
+                if (protocol != IntPtr.Zero)
+                {
+                    class_addProtocol(cls, protocol);
+                }
+
+                objc_registerClassPair(cls);
+            }
+
+            return ObjC.Alloc(Name, "init"); // never released
+        }
+
+        /// <summary>A synthesizer finished (or cancelled) its utterance: its render's audio is complete.
+        /// Nothing may throw out of here.</summary>
+        private static void OnFinish(IntPtr self, IntPtr cmd, IntPtr synth, IntPtr utterance)
+        {
+            try
+            {
+                Render render;
+                lock (BySynth)
+                {
+                    BySynth.TryGetValue(synth, out render);
+                }
+
+                // The utterance must match too: a synthesizer whose nil marker came first is reused,
+                // and a late callback for its last utterance must not end the next one.
+                if (render != null && render.Utterance == utterance)
+                {
+                    s_finishHeard = true;
+                    render.Close();
+                }
+            }
+            catch (Exception e)
+            {
+                Interlocked.Exchange(ref _callbackProblem, e.Message);
+            }
+        }
+
         // ---- the callback block ----
 
         // An Objective-C block is a struct the runtime and the callee both read: isa, flags,
@@ -620,16 +742,34 @@ namespace NonVisualCalculus.Speech.Mac
             private int _count;
             private volatile bool _done;
             private volatile bool _ended;
+            private volatile bool _sawZero;
             private string _problem;
             private long _lastProgress = Stopwatch.GetTimestamp();
 
             public GCHandle Handle;
             public double SampleRate;
+            public IntPtr Utterance; // what the synthesizer was given; held by the synthesizer while it renders
 
-            /// <summary>The audio is complete: a zero-frame buffer or the nil marker arrived.</summary>
+            /// <summary>The audio is complete: the delegate reported the utterance finished, or the nil
+            /// marker arrived.</summary>
             public bool Done
             {
                 get { return _done; }
+            }
+
+            /// <summary>A zero-frame buffer has arrived: the end of a piece of the text, maybe the last.</summary>
+            public bool SawZeroFrames
+            {
+                get { return _sawZero; }
+            }
+
+            /// <summary>The audio is complete; nothing more is written to the samples.</summary>
+            public void Close()
+            {
+                lock (_lock)
+                {
+                    _done = true;
+                }
             }
 
             /// <summary>The nil end marker arrived: AVSpeech promises no further callbacks.</summary>
@@ -687,13 +827,6 @@ namespace NonVisualCalculus.Speech.Mac
                     return;
                 }
 
-                if (_done)
-                {
-                    // The audio was already closed by a zero-frame buffer; the main thread may be
-                    // reading the samples, so nothing after that marker is written.
-                    return;
-                }
-
                 if (!ObjC.SendBool(buffer, SelIsKindOfClass, ClassPcmBuffer))
                 {
                     Fail("AVSpeech delivered a buffer that is not PCM");
@@ -703,7 +836,7 @@ namespace NonVisualCalculus.Speech.Mac
                 int frames = (int)(ObjC.Send(buffer, SelFrameLength).ToInt64() & 0xFFFFFFFF); // AVAudioFrameCount, 32-bit
                 if (frames == 0)
                 {
-                    _done = true;
+                    _sawZero = true; // the end of one piece; more may follow
                     return;
                 }
 
@@ -717,6 +850,13 @@ namespace NonVisualCalculus.Speech.Mac
 
                 lock (_lock)
                 {
+                    if (_done)
+                    {
+                        // The audio was already closed; the main thread may be reading the samples, so
+                        // nothing after that is written.
+                        return;
+                    }
+
                     if (SampleRate <= 0)
                     {
                         SampleRate = rate;

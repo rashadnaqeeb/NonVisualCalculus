@@ -4,6 +4,10 @@ Release notes for Non-Visual Calculus. Ongoing work is recorded under the Unrele
 
 ## Unreleased
 
+Bug fixes:
+
+- Fixed a Mac speech bug that sometimes led to long paragraphs of text losing the final few sentences.
+
 ## V1.3.0
 
 New Features and improvements:
