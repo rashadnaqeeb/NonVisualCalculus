@@ -4,7 +4,7 @@ The mod runs on the Mac version of Disco Elysium: The Final Cut from Steam, on a
 
 ## Installing
 
-1. Download `Loadstone.dmg` from **[Loadstone's latest release](https://github.com/bradjrenshaw/loadstone/releases/latest)**, open it, and copy Loadstone to Applications. Run it from there, not from the disk image, so it can update itself.
+1. Download `RashadsAccessMods.dmg`, a Loadstone build for my mods, from its **[latest release](https://github.com/rashadnaqeeb/loadstone-registry/releases/latest)**, open it, and copy the app to Applications. Run it from there, not from the disk image, so it can update itself.
 2. Choose Non-Visual Calculus in the list of mods and press Install. Loadstone finds the game in Steam's libraries and puts the mod loader, the mod and its launcher into the game folder (the one containing `disco.app`). An install made with `install.sh` is taken over and cleaned up.
 3. To start the mod from Steam itself, set the game's launch option: in Steam, open the game's Properties, General, Launch Options, and enter `"<game folder>/NonVisualCalculus.app" %command%`, quotes included. Loadstone puts the line, with your game folder, on the clipboard. Without it, start the game with Loadstone's Launch button while Steam is running.
 4. The first modded launch prepares the mod for your copy of the game, which takes a minute or two with a black screen. After that the mod announces itself at the main menu.
