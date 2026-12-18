@@ -17,7 +17,7 @@ The only thing that does not work is the game's collage mode, which is used to t
 
 The mod installs through [Loadstone](https://github.com/bradjrenshaw/loadstone), an accessible mod manager for screen-reader accessibility mods.
 
-1. Download Rashad's Access Mods, a Loadstone build for my mods, from its **[latest release](https://github.com/rashadnaqeeb/loadstone-registry/releases/latest)**: `RashadsAccessMods.exe` on Windows, `RashadsAccessMods.dmg` on an Apple Silicon Mac (see the [macOS guide](macos/README.md)).
+1. Download Rashad's Access Mods, a Loadstone build for my mods, from its **[latest release](https://github.com/rashadnaqeeb/loadstone-registry/releases/latest)**: `RashadsAccessMods.exe` on Windows, `RashadsAccessMods.dmg` on an Apple Silicon Mac (see the [macOS guide](macos/README.md)). On Windows, SmartScreen may warn that the file is unrecognized, because it isn't signed: choose More info, then Run anyway. Use this build: Loadstone's own 0.1.0 release and other Loadstone builds, such as the Darkvision installer, don't list Non-Visual Calculus.
 2. Open it, choose Non-Visual Calculus in the list of mods, and press Install. Loadstone finds your Steam copy of the game on its own (for GOG or Epic, browse to the game folder) and installs the latest release. An existing install, from the old installer or by hand, is taken over and cleaned up.
 3. Press Launch in Loadstone, or start the game the way you usually do. The first launch takes a few minutes while the mod loader generates files, so be patient if it seems frozen. This is only a one-time issue.
 
